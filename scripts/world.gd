@@ -4,6 +4,10 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/car.gd")
 var time_of_day := 0.38
 var loading_layer: CanvasLayer
+var mission_label: Label
+var mission_index := 0
+var mission_points: Array[Vector3] = [Vector3(260, 0, -120), Vector3(-380, 0, 250), Vector3(650, 0, 480)]
+var mission_markers: Array[MeshInstance3D] = []
 
 func _ready() -> void:
     # Build the world first, then remove the title screen. The player now has
@@ -13,10 +17,27 @@ func _ready() -> void:
     _build_city()
     _spawn_player()
     _spawn_traffic()
+    _spawn_parked_cars()
+    _setup_missions()
     _build_hud()
     await get_tree().create_timer(1.8).timeout
     if is_instance_valid(loading_layer):
         loading_layer.queue_free()
+
+func _process(_delta: float) -> void:
+    if mission_index >= mission_points.size():
+        return
+    var player := get_tree().get_first_node_in_group("player")
+    if player == null:
+        return
+    if player.global_position.distance_to(mission_points[mission_index]) < 12.0:
+        if mission_index < mission_markers.size():
+            mission_markers[mission_index].visible = false
+        mission_index += 1
+        if mission_index >= mission_points.size():
+            mission_label.text = "ALL INTRO MISSIONS COMPLETE  •  Free roam"
+        else:
+            mission_label.text = "MISSION %02d  •  Reach the next gold checkpoint" % (mission_index + 1)
 
 func _material(color: Color, roughness := 0.9) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -88,6 +109,11 @@ func _build_environment() -> void:
         add_child(mountain)
 
 func _build_city() -> void:
+    var osm_city = preload("res://scripts/osm_city.gd").new()
+    add_child(osm_city)
+    if osm_city.build_from_file():
+        return
+    osm_city.queue_free()
     var asphalt := _material(Color(0.095, 0.105, 0.12), 0.98)
     var sidewalk := _material(Color(0.58, 0.54, 0.46))
     var white := _material(Color(0.9, 0.83, 0.66))
@@ -146,17 +172,55 @@ func _spawn_traffic() -> void:
     for i in range(5):
         var car := CharacterBody3D.new()
         car.set_script(CAR_SCRIPT)
+        car.traffic_mode = true
         car.position = Vector3(-8.0, 0.0, -90.0 + float(i) * 38.0)
         car.name = "City Traffic"
         add_child(car)
     for i in range(4):
         var car2 := CharacterBody3D.new()
         car2.set_script(CAR_SCRIPT)
+        car2.traffic_mode = true
         car2.position = Vector3(-90.0 + float(i) * 42.0, 0.0, 7.0)
         car2.direction = Vector3.RIGHT
         car2.cruise_speed = 6.0
         car2.name = "Cross Traffic"
         add_child(car2)
+
+func _spawn_parked_cars() -> void:
+    var positions := [Vector3(3, 0, 22), Vector3(-7, 0, 28), Vector3(8, 0, 34)]
+    var colors := [Color(0.12, 0.32, 0.68), Color(0.68, 0.16, 0.08), Color(0.12, 0.48, 0.34)]
+    for i in range(positions.size()):
+        var car := CharacterBody3D.new()
+        car.set_script(CAR_SCRIPT)
+        car.position = positions[i]
+        car.paint_color = colors[i]
+        car.name = "Player Vehicle %d" % (i + 1)
+        add_child(car)
+
+func _setup_missions() -> void:
+    for i in range(mission_points.size()):
+        var marker := MeshInstance3D.new()
+        var mesh := CylinderMesh.new()
+        mesh.top_radius = 0.7
+        mesh.bottom_radius = 2.2
+        mesh.height = 5.0
+        marker.mesh = mesh
+        marker.position = mission_points[i] + Vector3.UP * 2.5
+        var material := StandardMaterial3D.new()
+        material.albedo_color = Color(1.0, 0.62, 0.12)
+        material.emission_enabled = true
+        material.emission = Color(0.9, 0.32, 0.04)
+        marker.material_override = material
+        add_child(marker)
+        mission_markers.append(marker)
+        if i > 0:
+            marker.visible = false
+        var label := Label3D.new()
+        label.text = "CHECKPOINT %02d" % (i + 1)
+        label.font_size = 36
+        label.position = mission_points[i] + Vector3.UP * 7.0
+        label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        add_child(label)
 
 func _show_loading() -> void:
     loading_layer = CanvasLayer.new()
@@ -202,19 +266,19 @@ func _build_hud() -> void:
     hud.add_theme_color_override("font_color", Color(0.95, 0.85, 0.67))
     layer.add_child(hud)
     var controls := Label.new()
-    controls.text = "WASD  Move     SHIFT  Sprint     Mouse  Look     ESC  Release cursor"
+    controls.text = "WASD Move/Drive   SHIFT Sprint   E Enter/Exit Car   SPACE Brake/Jump   Mouse Look   ESC Cursor"
     controls.position = Vector2(28, 54)
     controls.add_theme_font_size_override("font_size", 14)
     controls.add_theme_color_override("font_color", Color(0.85, 0.88, 0.92))
     layer.add_child(controls)
-    var mission := Label.new()
-    mission.text = "FIRST DRIVE  •  Explore the city boulevard"
-    mission.position = Vector2(28, 90)
-    mission.add_theme_font_size_override("font_size", 16)
-    mission.add_theme_color_override("font_color", Color(0.8, 0.88, 0.78))
-    layer.add_child(mission)
+    mission_label = Label.new()
+    mission_label.text = "MISSION 01  •  Reach the gold checkpoint"
+    mission_label.position = Vector2(28, 90)
+    mission_label.add_theme_font_size_override("font_size", 16)
+    mission_label.add_theme_color_override("font_color", Color(0.8, 0.88, 0.78))
+    layer.add_child(mission_label)
     var footer := Label.new()
-    footer.text = "EARLY PROTOTYPE  |  Fictionalized blockout city — real landmarks/assets will be added in later builds"
+    footer.text = "OPEN WORLD PROTOTYPE  |  Real-scale OSM map loads when data has been generated"
     footer.position = Vector2(28, 680)
     footer.add_theme_font_size_override("font_size", 12)
     footer.add_theme_color_override("font_color", Color(0.65, 0.68, 0.72))
