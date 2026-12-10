@@ -4,6 +4,8 @@ extends CharacterBody3D
 @export var acceleration := 22.0
 @export var braking := 38.0
 @export var steering_speed := 1.8
+@export var cruise_speed := 8.0
+var direction := Vector3.FORWARD
 var speed := 0.0
 var driver: CharacterBody3D
 var camera: Camera3D
@@ -92,7 +94,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
     if traffic_mode:
-        velocity = -global_transform.basis.z * 8.0
+        velocity = direction.normalized() * cruise_speed
         move_and_slide()
         return
     if driver == null:
