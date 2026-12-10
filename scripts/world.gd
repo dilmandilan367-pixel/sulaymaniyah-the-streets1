@@ -3,19 +3,20 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const CAR_SCRIPT = preload("res://scripts/car.gd")
 var time_of_day := 0.38
-var hud_label: Label
-var mission_label: Label
-var loading_layer: Control
+var loading_layer: CanvasLayer
 
 func _ready() -> void:
+    # Build the world first, then remove the title screen. The player now has
+    # a real collision floor so the camera cannot fall underneath the map.
     _show_loading()
     _build_environment()
     _build_city()
     _spawn_player()
     _spawn_traffic()
     _build_hud()
-    await get_tree().create_timer(1.4).timeout
-    loading_layer.queue_free()
+    await get_tree().create_timer(1.8).timeout
+    if is_instance_valid(loading_layer):
+        loading_layer.queue_free()
 
 func _material(color: Color, roughness := 0.9) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -31,6 +32,23 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshIns
     node.position = pos
     node.material_override = mat
     parent.add_child(node)
+    return node
+
+func _solid_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+    var body := StaticBody3D.new()
+    body.position = pos
+    parent.add_child(body)
+    var node := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    node.mesh = mesh
+    node.material_override = mat
+    body.add_child(node)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
     return node
 
 func _build_environment() -> void:
@@ -56,8 +74,7 @@ func _build_environment() -> void:
     sun.shadow_enabled = true
     add_child(sun)
 
-    var ground := _box(self, Vector3(260, 1, 260), Vector3(0, -0.55, 0), _material(Color(0.42, 0.38, 0.29)))
-    ground.name = "Terrain"
+    _solid_box(self, Vector3(260, 1, 260), Vector3(0, -0.55, 0), _material(Color(0.42, 0.38, 0.29)))
     for i in range(16):
         var angle := TAU * float(i) / 16.0
         var mountain := MeshInstance3D.new()
@@ -99,7 +116,7 @@ func _build_city() -> void:
             var w := randf_range(9.0, 14.0)
             var d := randf_range(9.0, 14.0)
             var h := randf_range(7.0, 25.0)
-            var building := _box(self, Vector3(w, h, d), Vector3(bx, h / 2.0, bz), _material(palettes[randi() % palettes.size()]))
+            var building := _solid_box(self, Vector3(w, h, d), Vector3(bx, h / 2.0, bz), _material(palettes[randi() % palettes.size()]))
             building.name = "City Building"
             _box(self, Vector3(w * 0.92, 0.25, d * 0.92), Vector3(bx, h + 0.12, bz), _material(Color(0.31, 0.29, 0.27)))
             for floor_i in range(1, int(h / 3.2)):
@@ -108,9 +125,9 @@ func _build_city() -> void:
     var citadel := Node3D.new()
     citadel.position = Vector3(-44, 0, -42)
     add_child(citadel)
-    _box(citadel, Vector3(28, 3, 22), Vector3(0, 1.5, 0), _material(Color(0.66, 0.55, 0.4)))
-    _box(citadel, Vector3(21, 8, 16), Vector3(0, 6, 0), _material(Color(0.76, 0.64, 0.48)))
-    _box(citadel, Vector3(24, 1, 19), Vector3(0, 10.5, 0), _material(Color(0.43, 0.34, 0.25)))
+    _solid_box(citadel, Vector3(28, 3, 22), Vector3(0, 1.5, 0), _material(Color(0.66, 0.55, 0.4)))
+    _solid_box(citadel, Vector3(21, 8, 16), Vector3(0, 6, 0), _material(Color(0.76, 0.64, 0.48)))
+    _solid_box(citadel, Vector3(24, 1, 19), Vector3(0, 10.5, 0), _material(Color(0.43, 0.34, 0.25)))
     var sign := Label3D.new()
     sign.text = "SULAYMANIYAH"
     sign.font_size = 64
@@ -121,7 +138,7 @@ func _build_city() -> void:
 func _spawn_player() -> void:
     var player := CharacterBody3D.new()
     player.set_script(PLAYER_SCRIPT)
-    player.position = Vector3(0, 1, 24)
+    player.position = Vector3(0, 1.2, 24)
     player.name = "Player"
     add_child(player)
 
@@ -143,6 +160,7 @@ func _spawn_traffic() -> void:
 
 func _show_loading() -> void:
     loading_layer = CanvasLayer.new()
+    loading_layer.layer = 10
     add_child(loading_layer)
     var panel := ColorRect.new()
     panel.color = Color(0.018, 0.025, 0.045, 1)
@@ -175,6 +193,7 @@ func _show_loading() -> void:
 
 func _build_hud() -> void:
     var layer := CanvasLayer.new()
+    layer.layer = 5
     add_child(layer)
     var hud := Label.new()
     hud.text = "SULAYMANIYAH  /  FREE ROAM"
@@ -196,7 +215,7 @@ func _build_hud() -> void:
     layer.add_child(mission)
     var footer := Label.new()
     footer.text = "EARLY PROTOTYPE  |  Fictionalized blockout city — real landmarks/assets will be added in later builds"
-    footer.position = Vector2(28, 850)
+    footer.position = Vector2(28, 680)
     footer.add_theme_font_size_override("font_size", 12)
     footer.add_theme_color_override("font_color", Color(0.65, 0.68, 0.72))
     layer.add_child(footer)
