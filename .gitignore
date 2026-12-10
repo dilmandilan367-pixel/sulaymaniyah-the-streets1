@@ -1,0 +1,10 @@
+# Godot generated files
+.godot/
+.import/
+.export/
+export.cfg
+*.translation
+build/
+dist/
+*.exe
+*.pck
