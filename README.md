@@ -11,7 +11,7 @@ Native Godot 4 open-world driving prototype. No browser or HTML.
 - Ambient traffic vehicles continue moving around the prototype area
 
 ## Real-scale Sulaymaniyah map
-The project includes an OpenStreetMap importer for a city-area map extract, approximately 7.5 km × 7.8 km around central Sulaymaniyah. It imports mapped road alignments, building footprints, estimated building heights and named mapped places.
+The project includes an OpenStreetMap importer for a city-area map extract, approximately 9 km × 7.8 km around central Sulaymaniyah. It imports mapped road alignments, building footprints, estimated building heights and named mapped places.
 
 1. Install Python 3.
 2. Open PowerShell in the project folder.
