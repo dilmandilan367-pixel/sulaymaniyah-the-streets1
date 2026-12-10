@@ -8,8 +8,14 @@ on:
 jobs:
   export-windows:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Download real Sulaymaniyah map data
+        run: |
+          python3 tools/download_sulaymaniyah_map.py
+          test -s data/sulaymaniyah_osm.json
+          ls -lh data/sulaymaniyah_osm.json
       - name: Download Godot
         run: |
           GODOT_VERSION="4.3"
@@ -23,13 +29,17 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
           unzip -q templates.tpz -d templates
           cp -r templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
-      - name: Import project
+      - name: Import and validate project
         run: godot --headless --editor --path . --quit
-      - name: Export Windows
+      - name: Export standalone Windows executable
         run: |
           mkdir -p build
           godot --headless --path . --export-release "Windows Desktop" build/SulaymaniyahTheStreets.exe
+          test -s build/SulaymaniyahTheStreets.exe
+          ls -lh build/
       - uses: actions/upload-artifact@v4
         with:
           name: Sulaymaniyah-The-Streets-Windows
           path: build/
+          if-no-files-found: error
+          retention-days: 30
