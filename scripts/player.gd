@@ -10,6 +10,7 @@ var camera: Camera3D
 var mouse_captured := false
 
 func _ready() -> void:
+    add_to_group("player")
     _build_player()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     mouse_captured = true
@@ -25,7 +26,6 @@ func _build_player() -> void:
     body_mesh.material_override = mat
     body_mesh.position.y = 0.9
     add_child(body_mesh)
-
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
     shape.radius = 0.42
@@ -33,11 +33,12 @@ func _build_player() -> void:
     collision.shape = shape
     collision.position.y = 0.9
     add_child(collision)
-
     camera_pivot = Node3D.new()
+    camera_pivot.name = "CameraPivot"
     camera_pivot.position.y = 1.55
     add_child(camera_pivot)
     camera = Camera3D.new()
+    camera.name = "Camera3D"
     camera.position = Vector3(0, 1.0, 5.5)
     camera.rotation = Vector3(deg_to_rad(-10), PI, 0)
     camera.current = true
@@ -60,7 +61,18 @@ func _physics_process(delta: float) -> void:
         velocity.y -= gravity * delta
     elif Input.is_action_just_pressed("jump"):
         velocity.y = jump_velocity
-
+    if Input.is_action_just_pressed("interact"):
+        var nearest: Node3D
+        var nearest_distance := 4.5
+        for vehicle in get_tree().get_nodes_in_group("vehicles"):
+            if vehicle is Node3D and not vehicle.traffic_mode:
+                var distance := global_position.distance_to(vehicle.global_position)
+                if distance < nearest_distance:
+                    nearest = vehicle
+                    nearest_distance = distance
+        if nearest != null:
+            nearest.enter_vehicle(self)
+            return
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
     var target_speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
