@@ -181,8 +181,8 @@ func _spawn_traffic() -> void:
         car2.set_script(CAR_SCRIPT)
         car2.set("traffic_mode", true)
         car2.position = Vector3(-90.0 + float(i) * 42.0, 0.0, 7.0)
-        car2.direction = Vector3.RIGHT
-        car2.cruise_speed = 6.0
+        car2.set("direction", Vector3.RIGHT)
+        car2.set("cruise_speed", 6.0)
         car2.name = "Cross Traffic"
         add_child(car2)
 
