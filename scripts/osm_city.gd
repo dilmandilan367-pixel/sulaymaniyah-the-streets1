@@ -56,6 +56,7 @@ func build_from_file(path: String = "res://data/sulaymaniyah_osm.json") -> bool:
             _building(building_root, points, float(way.get("height", 8.0)))
     for place in data.get("places", []):
         var p := _world(float(place.get("lat", ORIGIN_LAT)), float(place.get("lon", ORIGIN_LON)))
+        _landmark_proxy(place_root, p, str(place.get("name", "Landmark")))
         var label := Label3D.new()
         label.text = str(place.get("name", "Landmark"))
         label.font_size = 36
@@ -161,3 +162,80 @@ func _building(parent: Node3D, points: PackedVector3Array, height: float) -> voi
     collision.position = Vector3((min_x+max_x)*0.5, height*0.5, (min_z+max_z)*0.5)
     body.add_child(collision)
     parent.add_child(body)
+
+func _landmark_proxy(parent: Node3D, p: Vector3, landmark_name: String) -> void:
+    var proxy := Node3D.new()
+    proxy.position = p
+    proxy.name = "LandmarkProxy_" + landmark_name.replace(" ", "_")
+    parent.add_child(proxy)
+    var stone := StandardMaterial3D.new()
+    stone.albedo_color = Color(0.72, 0.62, 0.48)
+    stone.roughness = 0.88
+    var roof := StandardMaterial3D.new()
+    roof.albedo_color = Color(0.28, 0.36, 0.4)
+    roof.roughness = 0.5
+    var lower := landmark_name.to_lower()
+    if lower.contains("mosque") or lower.contains("masjid") or lower.contains("mosque") or lower.contains("مزگەوت"):
+        var base := MeshInstance3D.new()
+        var base_mesh := BoxMesh.new()
+        base_mesh.size = Vector3(22, 8, 18)
+        base.mesh = base_mesh
+        base.position.y = 4
+        base.material_override = stone
+        proxy.add_child(base)
+        var dome := MeshInstance3D.new()
+        var dome_mesh := SphereMesh.new()
+        dome_mesh.radius = 5.0
+        dome_mesh.height = 8.0
+        dome.mesh = dome_mesh
+        dome.position.y = 10
+        dome.material_override = roof
+        proxy.add_child(dome)
+        for side in [-1.0, 1.0]:
+            var tower := MeshInstance3D.new()
+            var tower_mesh := CylinderMesh.new()
+            tower_mesh.top_radius = 0.65
+            tower_mesh.bottom_radius = 1.0
+            tower_mesh.height = 17.0
+            tower.mesh = tower_mesh
+            tower.position = Vector3(side * 9.0, 8.5, -7.0)
+            tower.material_override = stone
+            proxy.add_child(tower)
+    elif lower.contains("park") or lower.contains("garden") or lower.contains("پارک"):
+        for i in range(7):
+            var tree := Node3D.new()
+            tree.position = Vector3(float(i % 3) * 7.0 - 7.0, 0, float(i / 3) * 7.0 - 7.0)
+            proxy.add_child(tree)
+            var trunk := MeshInstance3D.new()
+            var trunk_mesh := CylinderMesh.new()
+            trunk_mesh.top_radius = 0.35
+            trunk_mesh.bottom_radius = 0.55
+            trunk_mesh.height = 3.0
+            trunk.mesh = trunk_mesh
+            trunk.position.y = 1.5
+            trunk.material_override = stone
+            tree.add_child(trunk)
+            var crown := MeshInstance3D.new()
+            var crown_mesh := SphereMesh.new()
+            crown_mesh.radius = 2.4
+            crown.mesh = crown_mesh
+            crown.position.y = 4.0
+            var green := StandardMaterial3D.new()
+            green.albedo_color = Color(0.12, 0.28, 0.16)
+            crown.material_override = green
+            tree.add_child(crown)
+    else:
+        var block := MeshInstance3D.new()
+        var block_mesh := BoxMesh.new()
+        block_mesh.size = Vector3(20, 9, 15)
+        block.mesh = block_mesh
+        block.position.y = 4.5
+        block.material_override = stone
+        proxy.add_child(block)
+        var roof_cap := MeshInstance3D.new()
+        var cap_mesh := BoxMesh.new()
+        cap_mesh.size = Vector3(21, 0.8, 16)
+        roof_cap.mesh = cap_mesh
+        roof_cap.position.y = 9.4
+        roof_cap.material_override = roof
+        proxy.add_child(roof_cap)
