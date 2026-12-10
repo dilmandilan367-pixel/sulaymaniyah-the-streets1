@@ -1,0 +1,5 @@
+Windows export setup
+---------------------
+The repository includes a Windows Desktop export preset named exactly "Windows Desktop".
+Open the project in Godot 4.3, install matching export templates, then use Project > Export.
+For an automated build, open the GitHub Actions tab and run "Build Windows game".
