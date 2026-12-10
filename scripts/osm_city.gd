@@ -17,6 +17,24 @@ func build_from_file(path: String = "res://data/sulaymaniyah_osm.json") -> bool:
     var root := Node3D.new()
     root.name = "OSM_Sulaymaniyah_RealScale"
     add_child(root)
+    var terrain := StaticBody3D.new()
+    terrain.name = "CityGroundCollision"
+    var ground_mesh := MeshInstance3D.new()
+    var ground_box := BoxMesh.new()
+    ground_box.size = Vector3(12000, 1, 12000)
+    ground_mesh.mesh = ground_box
+    var ground_mat := StandardMaterial3D.new()
+    ground_mat.albedo_color = Color(0.38, 0.34, 0.27)
+    ground_mesh.material_override = ground_mat
+    ground_mesh.position.y = -0.55
+    terrain.add_child(ground_mesh)
+    var ground_collision := CollisionShape3D.new()
+    var ground_shape := BoxShape3D.new()
+    ground_shape.size = ground_box.size
+    ground_collision.shape = ground_shape
+    ground_collision.position.y = -0.55
+    terrain.add_child(ground_collision)
+    root.add_child(terrain)
     var road_root := Node3D.new()
     road_root.name = "Roads"
     root.add_child(road_root)
@@ -99,15 +117,45 @@ func _building(parent: Node3D, points: PackedVector3Array, height: float) -> voi
     var triangles := Geometry2D.triangulate_polygon(polygon)
     if triangles.is_empty():
         return
+    var body := StaticBody3D.new()
     var st := SurfaceTool.new()
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
     for index in triangles:
         var p := polygon[index]
         st.add_vertex(Vector3(p.x, height, p.y))
+    for i in range(polygon.size()):
+        var a := polygon[i]
+        var b := polygon[(i + 1) % polygon.size()]
+        var a0 := Vector3(a.x, 0.0, a.y)
+        var b0 := Vector3(b.x, 0.0, b.y)
+        var a1 := Vector3(a.x, height, a.y)
+        var b1 := Vector3(b.x, height, b.y)
+        st.add_vertex(a0)
+        st.add_vertex(b0)
+        st.add_vertex(b1)
+        st.add_vertex(a0)
+        st.add_vertex(b1)
+        st.add_vertex(a1)
     var mesh_instance := MeshInstance3D.new()
     mesh_instance.mesh = st.commit()
     var mat := StandardMaterial3D.new()
     mat.albedo_color = Color(0.65, 0.57, 0.45)
     mat.roughness = 0.92
     mesh_instance.material_override = mat
-    parent.add_child(mesh_instance)
+    body.add_child(mesh_instance)
+    var min_x := polygon[0].x
+    var max_x := polygon[0].x
+    var min_z := polygon[0].y
+    var max_z := polygon[0].y
+    for p in polygon:
+        min_x = minf(min_x, p.x)
+        max_x = maxf(max_x, p.x)
+        min_z = minf(min_z, p.y)
+        max_z = maxf(max_z, p.y)
+    var collision := CollisionShape3D.new()
+    var box := BoxShape3D.new()
+    box.size = Vector3(maxf(1.0, max_x-min_x), height, maxf(1.0, max_z-min_z))
+    collision.shape = box
+    collision.position = Vector3((min_x+max_x)*0.5, height*0.5, (min_z+max_z)*0.5)
+    body.add_child(collision)
+    parent.add_child(body)
