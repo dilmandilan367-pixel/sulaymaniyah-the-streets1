@@ -27,7 +27,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
     if mission_index >= mission_points.size():
         return
-    var player := get_tree().get_first_node_in_group("player")
+    var player := get_tree().get_first_node_in_group("player") as Node3D
     if player == null:
         return
     if player.global_position.distance_to(mission_points[mission_index]) < 12.0:
@@ -172,14 +172,14 @@ func _spawn_traffic() -> void:
     for i in range(5):
         var car := CharacterBody3D.new()
         car.set_script(CAR_SCRIPT)
-        car.traffic_mode = true
+        car.set("traffic_mode", true)
         car.position = Vector3(-8.0, 0.0, -90.0 + float(i) * 38.0)
         car.name = "City Traffic"
         add_child(car)
     for i in range(4):
         var car2 := CharacterBody3D.new()
         car2.set_script(CAR_SCRIPT)
-        car2.traffic_mode = true
+        car2.set("traffic_mode", true)
         car2.position = Vector3(-90.0 + float(i) * 42.0, 0.0, 7.0)
         car2.direction = Vector3.RIGHT
         car2.cruise_speed = 6.0
@@ -193,7 +193,7 @@ func _spawn_parked_cars() -> void:
         var car := CharacterBody3D.new()
         car.set_script(CAR_SCRIPT)
         car.position = positions[i]
-        car.paint_color = colors[i]
+        car.set("paint_color", colors[i])
         car.name = "Player Vehicle %d" % (i + 1)
         add_child(car)
 
