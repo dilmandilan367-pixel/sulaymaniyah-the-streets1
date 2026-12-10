@@ -100,6 +100,7 @@ func _road(parent: Node3D, points: PackedVector3Array, width: float) -> void:
         var side := Vector3(-(b-a).z, 0, (b-a).x).normalized() * width * 0.5
         for p in [a+side, a-side, b-side, a+side, b-side, b+side]:
             st.add_vertex(p + Vector3.UP * 0.05)
+    st.generate_normals()
     var instance := MeshInstance3D.new()
     instance.mesh = st.commit()
     var mat := StandardMaterial3D.new()
@@ -136,6 +137,7 @@ func _building(parent: Node3D, points: PackedVector3Array, height: float) -> voi
         st.add_vertex(a0)
         st.add_vertex(b1)
         st.add_vertex(a1)
+    st.generate_normals()
     var mesh_instance := MeshInstance3D.new()
     mesh_instance.mesh = st.commit()
     var mat := StandardMaterial3D.new()
