@@ -60,7 +60,7 @@ func _build_vehicle() -> void:
     add_child(collision)
     camera = Camera3D.new()
     camera.position = Vector3(0, 3.6, 8.5)
-    camera.rotation_degrees = Vector3(-13, 0, 0)
+    camera.rotation_degrees = Vector3(12, 0, 0)
     camera.current = false
     add_child(camera)
 
@@ -100,8 +100,8 @@ func _physics_process(delta: float) -> void:
     if driver == null:
         speed = move_toward(speed, 0.0, braking * delta)
         return
-    var throttle := Input.get_axis("move_back", "move_forward")
-    var steer := Input.get_axis("move_left", "move_right")
+    var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+    var steer := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
     if abs(throttle) > 0.01:
         speed = move_toward(speed, throttle * max_speed, acceleration * delta)
     else:
